@@ -65,6 +65,7 @@ Memory Pools
    MemoryPool
    default_memory_pool
    jemalloc_memory_pool
+   create_new_custom_memory_pool
    mimalloc_memory_pool
    system_memory_pool
    jemalloc_set_decay_ms

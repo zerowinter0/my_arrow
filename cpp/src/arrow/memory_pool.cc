@@ -528,6 +528,76 @@ class BaseMemoryPoolImpl : public MemoryPool {
   internal::MemoryPoolStats stats_;
 };
 
+class CustomMemoryPool : public arrow::MemoryPool {
+public:
+    CustomMemoryPool(){
+        default_pool_=CreateDefault();
+    }
+    arrow::Status Allocate(int64_t size, int64_t alignment, uint8_t** out) override {
+        std::scoped_lock lock{mutex_};
+        auto p=&free_space[size];
+        if(p->size()){
+            *out=p->back();
+            p->pop_back();
+            return arrow::Status::OK();
+        }
+        alloc_cnt.fetch_add(1);
+        
+        return default_pool_->Allocate(size, alignment, out);
+    }
+
+    arrow::Status Reallocate(int64_t old_size, int64_t new_size, int64_t alignment,
+                            uint8_t** ptr) override {
+        std::scoped_lock lock{mutex_};
+        {
+            free_space[old_size].push_back(*ptr);
+            auto p=&free_space[new_size];
+            if(p->size()){
+                *ptr=p->back();
+                p->pop_back();
+                return arrow::Status::OK();
+            }
+        }
+        re_cnt.fetch_add(1);
+        return default_pool_->Allocate(new_size, alignment, ptr);
+    }
+
+    void Free(uint8_t* buffer, int64_t size, int64_t alignment) override {
+        std::scoped_lock lock{mutex_};
+        {
+            free_space[size].push_back(buffer);
+            return;
+        }
+        free_cnt.fetch_add(1);
+        default_pool_->Free(buffer,size,alignment);
+    }
+
+    int64_t bytes_allocated() const override {
+        return default_pool_->bytes_allocated();
+    }
+
+    int64_t total_bytes_allocated() const override {
+        return default_pool_->total_bytes_allocated();
+    }
+
+    int64_t num_allocations() const {
+        return default_pool_->num_allocations();
+    }
+
+    std::atomic<uint64_t> alloc_cnt{0};
+    std::atomic<uint64_t> free_cnt{0};
+    std::atomic<uint64_t> re_cnt{0};
+
+    std::string backend_name() const override {
+        return "CustomMemoryPool";
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::unique_ptr<MemoryPool> default_pool_;
+    std::unordered_map<int64_t,std::vector<uint8_t*>> free_space;
+};
+
 class SystemMemoryPool : public BaseMemoryPoolImpl<SystemAllocator> {
  public:
   std::string backend_name() const override { return "system"; }
@@ -611,6 +681,10 @@ static struct GlobalState {
   }
 #endif
 
+  MemoryPool* create_new_custom_memory_pool() {
+    return new CustomMemoryPool();
+  }
+
 #ifdef ARROW_MIMALLOC
   MemoryPool* mimalloc_memory_pool() {
     if (IsDebugEnabled()) {
@@ -645,6 +719,11 @@ Status jemalloc_memory_pool(MemoryPool** out) {
 #else
   return Status::NotImplemented("This Arrow build does not enable jemalloc");
 #endif
+}
+
+Status create_new_custom_memory_pool(MemoryPool** out) {
+    *out = global_state.create_new_custom_memory_pool();
+    return Status::OK();
 }
 
 Status mimalloc_memory_pool(MemoryPool** out) {

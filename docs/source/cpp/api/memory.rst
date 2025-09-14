@@ -62,6 +62,8 @@ Memory Pools
 
 .. doxygenfunction:: arrow::jemalloc_memory_pool
 
+.. doxygenfunction:: arrow::create_new_custom_memory_pool
+
 .. doxygenfunction:: arrow::mimalloc_memory_pool
 
 .. doxygenfunction:: arrow::system_memory_pool

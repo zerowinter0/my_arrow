@@ -192,6 +192,14 @@ def jemalloc_memory_pool():
     pool.init(c_pool)
     return pool
 
+def create_new_custom_memory_pool():
+    cdef:
+        CMemoryPool* c_pool
+        MemoryPool pool = MemoryPool.__new__(MemoryPool)
+    check_status(c_create_new_custom_memory_pool(&c_pool))
+    pool.init(c_pool)
+    return pool
+
 
 def mimalloc_memory_pool():
     """

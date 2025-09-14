@@ -345,6 +345,8 @@ cdef extern from "arrow/api.h" namespace "arrow" nogil:
     cdef CMemoryPool* c_system_memory_pool" arrow::system_memory_pool"()
     cdef CStatus c_jemalloc_memory_pool" arrow::jemalloc_memory_pool"(
         CMemoryPool** out)
+    cdef CStatus c_create_new_custom_memory_pool" arrow::create_new_custom_memory_pool"(
+        CMemoryPool** out)
     cdef CStatus c_mimalloc_memory_pool" arrow::mimalloc_memory_pool"(
         CMemoryPool** out)
     cdef vector[c_string] c_supported_memory_backends \
