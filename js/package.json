@@ -66,7 +66,7 @@
   "devDependencies": {
     "@openpgp/web-stream-tools": "0.0.13",
     "@rollup/plugin-alias": "5.0.0",
-    "@rollup/plugin-node-resolve": "15.1.0",
+    "@rollup/plugin-node-resolve": "16.0.1",
     "@rollup/stream": "3.0.0",
     "@types/benchmark": "2.1.2",
     "@types/glob": "8.1.0",
